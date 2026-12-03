@@ -3,9 +3,10 @@
 ## [3.3.1]
 ### Fixed
 * Users who are not members of the configured course (e.g. administrators) see the head of the tracking tool (title, legend, description, headings) instead of nothing; no learning objectives, print button, entry test button or print modal
-* Pass limit per row: the dashed line, the grey target area and the bar colour follow each row instead of the pass level of the master course's test: line, percentage and grey target area show the current limit of the objective's qualifying test (e.g. mark schema of a separate test per objective); the bar colour and the green target area follow the passed status of the user's result, judged by the limit stored with it, so the bar is red until the objective is passed. The section line is only shown if all rows share the same limit; 60 % is used only if the objective has no qualifying test
+* Pass limit per row: the dashed line, the grey target area and the bar colour follow each row instead of the pass level of the master course's test: line, percentage and grey target area show the current limit of the objective's qualifying test (e.g. mark schema of a separate test per objective); the bar colour follows the passed status of the user's result, judged by the limit stored with it, so the bar is red until the objective is passed. The section line is only shown if all rows share the same limit; 60 % is used only if the objective has no qualifying test
 * Content style buttons: the format is applied to an inner element, so the text colour of the hover format is no longer overridden by the link colour of the skin and the text is not underlined
 * The heading of the additional courses is hidden if there are no not suggested learning objectives (still shown in the page editor and in the head for non-members)
+* A passed row shows a full green bar (the percentage keeps the real value); a result without points (e.g. a test only started) never counts as passed
 
 ### Notes
 * Requires ParticipationCertificate 3.6.1 or newer for the pass limit per row; with older versions the rows fall back to the former values

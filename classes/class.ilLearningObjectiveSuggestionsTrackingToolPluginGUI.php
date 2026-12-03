@@ -893,15 +893,16 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
 
             // Fallbacks for ParticipationCertificate < 3.6.1, which lacks these keys.
             $passed = (bool) ($course['passed'] ?? (
-                $course['test_percentage'] !== null && $course['test_percentage'] >= ($course['test_required_percentage'] ?? 0)
+                $course['test_percentage'] > 0 && $course['test_percentage'] >= ($course['test_required_percentage'] ?? 0)
             ));
             $requiredPercentage = (int) ($course['required_percentage'] ?? $course['test_required_percentage'] ?? 0);
-            $targetLineClass = $passed ? 'target-line-reached' : 'target-line';
-            $html .= '<div class="' . $targetLineClass . '" style="width: ' . $requiredPercentage . '%;"></div>';
-
-            $classProgressBar = $passed ? 'progress-bar-percentage-completed' : 'progress-bar';
-
-            $html .= '<div class="' . $classProgressBar . '" style="width: ' . $testPercentage . '%;"></div>';
+            // Passed rows show a full green bar; the percentage text keeps the real value.
+            if ($passed) {
+                $html .= '<div class="progress-bar-percentage-completed" style="width: 100%;"></div>';
+            } else {
+                $html .= '<div class="target-line" style="width: ' . $requiredPercentage . '%;"></div>';
+                $html .= '<div class="progress-bar" style="width: ' . $testPercentage . '%;"></div>';
+            }
             $html .= '</div>';
         }
         return $html;
