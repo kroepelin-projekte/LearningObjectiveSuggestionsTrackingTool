@@ -375,14 +375,25 @@
     margin: 0 0 10px 10px;
 }
 
-/* Content style variant: layout only, :where() keeps it weaker than a.ilc_section_<name>. */
-:where(.container-tracking-tool .tracking-tool-action) .tracking-tool-action-cs  {
+/* the <a> is a neutral container, the inner div carries the content style format */
+.container-tracking-tool .tracking-tool-action a.tracking-tool-action-cs,
+.container-tracking-tool .tracking-tool-action a.tracking-tool-action-cs:link,
+.container-tracking-tool .tracking-tool-action a.tracking-tool-action-cs:visited,
+.container-tracking-tool .tracking-tool-action a.tracking-tool-action-cs:hover,
+.container-tracking-tool .tracking-tool-action a.tracking-tool-action-cs:focus  {
+    color: inherit;
+    display: inline-block;
+    text-decoration: none;
+}
+
+/* Layout only, :where() keeps it weaker than div.ilc_section_<name>. */
+:where(.container-tracking-tool .tracking-tool-action .tracking-tool-action-cs-body)  {
     align-items: center;
     display: inline-flex;
     gap: 0.5em;
 }
 
-.container-tracking-tool .tracking-tool-action .tracking-tool-action-cs .icon  {
+.container-tracking-tool .tracking-tool-action .tracking-tool-action-cs-body .icon  {
     filter: brightness(0) invert(1);
     height: 1.25em;
     line-height: 1.25em;

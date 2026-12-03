@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.3.1]
+### Fixed
+* Users who are not members of the configured course (e.g. administrators) see the head of the tracking tool (title, legend, description, headings) instead of nothing; no learning objectives, print button, entry test button or print modal
+* Pass limit per row: the dashed line, the grey target area and the bar colour use the limit of each row instead of the pass level of the master course's test: the limit stored with the user's result, without result the current limit of the objective's qualifying test (e.g. mark schema of a separate test per objective); the bar is red until the objective is passed. The section line is only shown if all rows share the same limit; 60 % is used only if the objective has no qualifying test
+* Content style buttons: the format is applied to an inner element, so the text colour of the hover format is no longer overridden by the link colour of the skin and the text is not underlined
+* The heading of the additional courses is hidden if there are no not suggested learning objectives (still shown in the page editor and in the head for non-members)
+
+### Notes
+* Requires ParticipationCertificate 3.6.1 or newer for the pass limit per row; with older versions the rows fall back to the former values
+
 ## [3.3.0]
 ### Changed
 * Combined release: contains AN11 (3.1.0) and AN18 (3.2.0)

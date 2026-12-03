@@ -267,16 +267,18 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
                 return htmlspecialchars($this->pl->txt('updated_failure'), ENT_QUOTES);
             }
 
+            $isEditor = $a_mode === ilPageObjectGUI::EDIT || $a_mode === ilPageObjectGUI::PREVIEW;
+            $isMember = true;
             if ($a_mode === 'presentation' && !empty($a_properties)) {
-                $participants = ilCourseParticipants::getInstance($refId);
-                if (!$participants->isAssigned($DIC->user()->getId())) {
-                    return ' ';
-                }
+                $isMember = ilCourseParticipants::getInstance($refId)->isAssigned($DIC->user()->getId());
             }
 
             $this->pluginTemplate();
 
-            if (!empty($a_properties)) {
+            if (!empty($a_properties) && !$isMember) {
+                // non-members (e.g. admins): head only
+                $this->setTemplateBlock('', '', null, true);
+            } elseif (!empty($a_properties)) {
                 $learningObjectives = TrackingTool::getTrackingToolLearningObjectives(
                     $DIC->user()->getId(),
                     (string) $refId
@@ -294,7 +296,8 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
                     $learningObjectives,
                     $notRecommendedLearningObjectives,
                     (string) $refId,
-                    isset($a_properties['entry_test']) && (bool) $a_properties['entry_test']
+                    isset($a_properties['entry_test']) && (bool) $a_properties['entry_test'],
+                    $isEditor || $notRecommendedLearningObjectives !== []
                 );
             }
             return $this->tpl->get();
@@ -583,7 +586,8 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
         array $learningObjectives,
         array $learningObjectivesNotRecommended,
         ?string $propertiesRefId = null,
-        bool $propertiesEntryTest = false
+        bool $propertiesEntryTest = false,
+        bool $showNotSuggestedTitle = true
     ): void {
         global $DIC;
 
@@ -653,7 +657,7 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
             );
         }
 
-        $this->setTemplateBlock($htmlSuggestedCourses, $htmlNotSuggestedCourses, $propertiesRefId);
+        $this->setTemplateBlock($htmlSuggestedCourses, $htmlNotSuggestedCourses, $propertiesRefId, $showNotSuggestedTitle);
     }
 
     /**
@@ -752,30 +756,36 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
             }
             $html .= '</div>';
 
+            $sectionRequiredPercentage = isset($learningObjective['required_percentage'])
+                ? (int) $learningObjective['required_percentage']
+                : null;
+
+            // Kept even without line: tracking-tool.js expects it between item and panel.
             $html .= '<div class="container-percent-line">';
-            $html .= '<div class="percent-line" style="width: ' . ($learningObjective['required_percentage'] ?? 0) . '%;">';
-            $html .= '<div class="percent-line-percent"><span>' . ($learningObjective['required_percentage'] ?? 0) . '%</span></div>';
-            $html .= '<div class="line">';
-            $html .= '<div></div>';
-            $html .= '</div>';
-            $html .= '</div>';
+            if ($sectionRequiredPercentage !== null) {
+                $html .= '<div class="percent-line" style="width: ' . $sectionRequiredPercentage . '%;">';
+                $html .= '<div class="percent-line-percent"><span>' . $sectionRequiredPercentage . '%</span></div>';
+                $html .= '<div class="line">';
+                $html .= '<div></div>';
+                $html .= '</div>';
+                $html .= '</div>';
+            }
             $html .= '</div>';
 
             $html .= '<div class="tracking-tool-panel" id="tracking-tool-panel-' . $learningObjectiveObjId . '-' . $this->userId . '">';
             $html .= '<div class="tracking-tool-test-required-percentage">';
             $html .= '</div>';
 
-            $html .= $this->buildAccordionDropdownHtml(
-                $learningObjective['courses'],
-                $learningObjective['required_percentage']
-            );
+            $html .= $this->buildAccordionDropdownHtml($learningObjective['courses']);
 
-            $html .= '<div class="percent-line" style="width: ' . ($learningObjective['required_percentage'] ?? 0) . '%;">';
-            $html .= '<div class="percent-line-percent"><span></span></div>';
-            $html .= '<div class="line">';
-            $html .= '<div></div>';
-            $html .= '</div>';
-            $html .= '</div>';
+            if ($sectionRequiredPercentage !== null) {
+                $html .= '<div class="percent-line" style="width: ' . $sectionRequiredPercentage . '%;">';
+                $html .= '<div class="percent-line-percent"><span></span></div>';
+                $html .= '<div class="line">';
+                $html .= '<div></div>';
+                $html .= '</div>';
+                $html .= '</div>';
+            }
 
 
             $html .= '</div>';
@@ -831,17 +841,17 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
         return '<div class="' . trim('tracking-tool-action ' . $modifierClass) . '">' . $html . '</div>';
     }
 
-    // Own <a>: KS links take no custom class, the content style needs ilc_section_<name>; $attributes must be trusted.
+    // Own <a> as KS links take no custom class; format on the inner div, else Delos a:hover overrides it. $attributes must be trusted.
     private function renderContentStyleAction(
         \ILIAS\UI\Component\Symbol\Icon\Icon $icon,
         string $label,
         string $href,
         string $attributes = ''
     ): string {
-        return '<a class="ilc_section_' . $this->buttonStyle . ' tracking-tool-action-cs" href="'
-            . htmlspecialchars($href, ENT_QUOTES) . '"' . $attributes . '>'
+        return '<a class="tracking-tool-action-cs" href="' . htmlspecialchars($href, ENT_QUOTES) . '"' . $attributes . '>'
+            . '<div class="ilc_section_' . $this->buttonStyle . ' tracking-tool-action-cs-body">'
             . $this->renderer->render($icon)
-            . '<span>' . htmlspecialchars($label, ENT_QUOTES) . '</span></a>';
+            . '<span>' . htmlspecialchars($label, ENT_QUOTES) . '</span></div></a>';
     }
 
     private function toAbsoluteUri(string $relativeLink): \ILIAS\Data\URI
@@ -873,38 +883,25 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
         return $data;
     }
 
-    /**
-     * @param array    $learningObjectiveCourses
-     * @param int|null $requiredPercentage
-     * @return string
-     */
-    private function buildAccordionDropdownHtml(
-        array $learningObjectiveCourses,
-        ?int $requiredPercentage = null,
-    ): string {
+    private function buildAccordionDropdownHtml(array $learningObjectiveCourses): string
+    {
         $html = '';
-        foreach ($learningObjectiveCourses as $k => $course) {
-            $html .= '<div class="accordion-content">' . htmlspecialchars((string) $course['title'], ENT_QUOTES) . '<span class="percentage">' . ($course['test_percentage'] ?? 0) . '%</span></div>';
+        foreach ($learningObjectiveCourses as $course) {
+            $testPercentage = (int) ($course['test_percentage'] ?? 0);
+            $html .= '<div class="accordion-content">' . htmlspecialchars((string) $course['title'], ENT_QUOTES) . '<span class="percentage">' . $testPercentage . '%</span></div>';
             $html .= '<div class="tracking-tool-progress-container">';
 
-            $targetLineClass = 'target-line';
+            // Fallbacks for ParticipationCertificate < 3.6.1, which lacks these keys.
+            $passed = (bool) ($course['passed'] ?? (
+                $course['test_percentage'] !== null && $course['test_percentage'] >= ($course['test_required_percentage'] ?? 0)
+            ));
+            $requiredPercentage = (int) ($course['required_percentage'] ?? $course['test_required_percentage'] ?? 0);
+            $targetLineClass = $passed ? 'target-line-reached' : 'target-line';
+            $html .= '<div class="' . $targetLineClass . '" style="width: ' . $requiredPercentage . '%;"></div>';
 
-            if ($course['test_percentage'] >= $course['test_required_percentage']) {
-                $targetLineClass .= '-reached';
-            }
+            $classProgressBar = $passed ? 'progress-bar-percentage-completed' : 'progress-bar';
 
-            if ($requiredPercentage > 0) {
-                $html .= '<div class="' . $targetLineClass . '" style="width: ' . $requiredPercentage . '%;"></div>';
-            } else {
-                $html .= '<div class="' . $targetLineClass . '"></div>';
-            }
-
-            $classProgressBar = 'progress-bar';
-            if ($course['test_percentage'] !== null && $course['test_percentage'] >= $requiredPercentage) {
-                $classProgressBar = 'progress-bar-percentage-completed';
-            }
-
-            $html .= '<div class="' . $classProgressBar . '" style="width: ' . ($course['test_percentage'] ?? 0) . '%;"></div>';
+            $html .= '<div class="' . $classProgressBar . '" style="width: ' . $testPercentage . '%;"></div>';
             $html .= '</div>';
         }
         return $html;
@@ -954,8 +951,15 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
     private function setTemplateBlock(
         string $htmlSuggestedCourses,
         string $htmlNotSuggestedCourses,
-        ?string $propertiesRefId = null
+        ?string $propertiesRefId = null,
+        bool $showNotSuggestedTitle = true
     ): void {
+        if ($showNotSuggestedTitle) {
+            $this->tpl->setCurrentBlock('not_suggested_courses_title');
+            $this->tpl->setVariable('NOT_SUGGESTED_COURSES_TITLE', $this->pl->txt('not_suggested_courses_title'));
+            $this->tpl->parseCurrentBlock();
+        }
+
         $this->tpl->setCurrentBlock('tracking_tool');
         $this->setVariables($htmlSuggestedCourses, $htmlNotSuggestedCourses, $propertiesRefId);
         $this->tpl->parseCurrentBlock();
@@ -1010,7 +1014,6 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
 
         $templateVariables = [
             'SUGGESTED_COURSES_TITLE' => $this->pl->txt('suggested_courses_title'),
-            'NOT_SUGGESTED_COURSES_TITLE' => $this->pl->txt('not_suggested_courses_title'),
             'NOT_SUGGESTED_COURSES_HTML' => $htmlNotSuggestedCourses,
             'LEGENDS_TEXT_LEGENDS' => $this->pl->txt('legends_text_legends'),
             'LEGENDS_TEXT_SOS' => $this->pl->txt('legends_text_sos'),
