@@ -1,7 +1,7 @@
 title#:#Meine Kurse
 subtitle#:#TRACKING TOOL
 description#:#Meine Kurse - basierend auf meiner individuellen Lernempfehlung.
-learning_suggestion#:#Unten sehen Sie Ihre Ergebnisse in den Abschluss-Quizzes in %. Zum Bestehen benötigen Sie mind. 60% pro Thema -
+learning_suggestion#:#Unten sehen Sie Ihre Ergebnisse in den Abschluss-Quizzes in %. Zum Bestehen benötigen Sie mind. %s% pro Thema -
 lets_get_started#:#los geht's! <br><br> Wichtiger Hinweis: im Laufe der nächsten Tage können sich Anzeigen im Tracking Tool noch leicht verändern, da noch kleinere Optimierungen für eine bessere Benutzerfreundlichkeit umgesetzt werden.
 cmd_insert#:#Tracking-Tool einfügen
 legends_text_legends#:#Legende - Das bedeuten die Icons:

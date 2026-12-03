@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.3.2]
+### Changed
+* German intro text: shows the current pass limit of the course's learning objectives instead of a fixed 60 % (placeholder `%s` in `learning_suggestion`; the English text contains no limit): one value if all limits are equal, otherwise a range such as "50–80"; the same for members, non-members and in the page editor
+
+### Notes
+* Requires ParticipationCertificate 3.6.2 or newer; with older versions the text shows 60
+* A local override of `learning_suggestion` must contain `%s` where the limit should appear (e.g. "mind. %s% pro Thema"); without `%s` the text stays as it is
+* Run the plugin update (Administration > Plugins) so the plugin languages are reloaded
+
 ## [3.3.1]
 ### Fixed
 * Users who are not members of the configured course (e.g. administrators) see the head of the tracking tool (title, legend, description, headings) instead of nothing; no learning objectives, print button, entry test button or print modal

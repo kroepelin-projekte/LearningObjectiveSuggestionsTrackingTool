@@ -49,6 +49,8 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
 
     private string $buttonStyle = '';
 
+    private int $courseRefId = 0;
+
     public function __construct()
     {
         global $DIC;
@@ -266,6 +268,7 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
                 }
                 return htmlspecialchars($this->pl->txt('updated_failure'), ENT_QUOTES);
             }
+            $this->courseRefId = $refId;
 
             $isEditor = $a_mode === ilPageObjectGUI::EDIT || $a_mode === ilPageObjectGUI::PREVIEW;
             $isMember = true;
@@ -982,7 +985,9 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
         $this->tpl->setVariable('TITLE', $this->pl->txt('title'));
         $this->tpl->setVariable('SUBTITLE', $this->pl->txt('subtitle'));
         $this->tpl->setVariable('DESCRIPTION', $this->pl->txt('description'));
-        $this->tpl->setVariable('LEARNING_SUGGESTION', $this->pl->txt('learning_suggestion') . ' <span class="lets-get-started">' . $this->pl->txt('lets_get_started') . '</span>');
+        // str_replace, not sprintf: the texts (also local overrides) contain a literal "%".
+        $learningSuggestion = str_replace('%s', $this->getRequiredPercentageText(), $this->pl->txt('learning_suggestion'));
+        $this->tpl->setVariable('LEARNING_SUGGESTION', $learningSuggestion . ' <span class="lets-get-started">' . $this->pl->txt('lets_get_started') . '</span>');
         $this->tpl->setVariable('HTML_SUGGESTED_COURSES', $htmlSuggestedCourses);
 
         if(!empty($propertiesRefId)) {
@@ -1031,6 +1036,28 @@ class ilLearningObjectiveSuggestionsTrackingToolPluginGUI extends ilPageComponen
         foreach ($templateVariables as $variable => $value) {
             $this->tpl->setVariable($variable, $value);
         }
+    }
+
+    /**
+     * Current pass limit of the course's objectives, "80" or a range "50–80"; 60 without limit, on error or with ParticipationCertificate < 3.6.2.
+     */
+    private function getRequiredPercentageText(): string
+    {
+        $range = null;
+        try {
+            if ($this->courseRefId > 0 && method_exists(TrackingTool::class, 'getRequiredPercentageRange')) {
+                $range = TrackingTool::getRequiredPercentageRange($this->courseRefId);
+            }
+        } catch (\Throwable $e) {
+            // The head must never stay empty because of the limit lookup.
+            $this->dic->logger()->root()->error(
+                'TrackingTool (' . LearningObjectiveSuggestionsTrackingToolConstants::PLUGIN_ID . '): pass limit for the text failed: '
+                . get_class($e) . ': ' . $e->getMessage()
+            );
+        }
+        [$min, $max] = $range ?? [60, 60];
+
+        return $min === $max ? (string) $min : $min . "\u{2013}" . $max;
     }
 
     /**
